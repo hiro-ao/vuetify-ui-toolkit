@@ -13,11 +13,11 @@ type ValidationPart = {
   validate?: (string | CustomValidation)[];
   validateMessage?: Record<string, string>;
   validateSuccessMessage?: Record<string, string>;
-  validateHidden?: Record<string, boolean>;
+  validateHidden?: string[];
   syncOption?: Record<string, FormValidationOption>;
   validate_message?: Record<string, string>;
   validate_success_message?: Record<string, string>;
-  validate_hidden?: Record<string, boolean>;
+  validate_hidden?: string[];
   sync_option?: Record<string, FormValidationOption>;
 };
 
@@ -69,7 +69,7 @@ const addCustomValidationRules = (
   validators: CustomValidation,
   validationMessages: Record<string, string>,
   validationSuccessMessages: Record<string, string> | undefined,
-  validationHidden: Record<string, boolean> | undefined,
+  validationHidden: string[] | undefined,
   syncOption: Record<string, FormValidationOption> | undefined,
 ) => {
   for (const [ruleName, validator] of Object.entries(validators)) {
@@ -80,7 +80,7 @@ const addCustomValidationRules = (
       validate: validator,
       message: validationMessages[ruleName] ?? '',
       successMessage: validationSuccessMessages?.[ruleName],
-      hidden: validationHidden?.[ruleName] ?? false,
+      hidden: validationHidden?.includes(ruleName) ?? false,
       trigger: option.trigger ?? 'blur',
       debounceMs,
       isAsync: true,
@@ -215,7 +215,7 @@ const createRuleSchema = (config: Record<string, ValidationPart>) => {
           validate: validator,
           message,
           successMessage: validateSuccessMessage?.[rule],
-          hidden: validateHidden?.[rule] ?? false,
+          hidden: validateHidden?.includes(rule) ?? false,
         };
       }
     }

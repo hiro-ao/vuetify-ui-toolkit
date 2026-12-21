@@ -95,10 +95,7 @@ const schema = computed<Record<string, FormFieldSchema>>(() => ({
         debounce_ms: 500,
       },
     },
-    validate_hidden: {
-      'max:255': true,
-      validate_name: true,
-    },
+    validate_hidden: ['max:255', 'validate_name'],
   },
   email: {
     label: 'メールアドレス',
@@ -111,10 +108,7 @@ const schema = computed<Record<string, FormFieldSchema>>(() => ({
       required: 'メールアドレスを入力してください',
       email: '有効なメールアドレスを入力してください',
     },
-    validate_hidden: {
-      required: true,
-      email: true,
-    },
+    validate_hidden: ['required', 'email'],
   },
   postcode: {
     label: '郵便番号',
@@ -261,8 +255,8 @@ const handleSubmit = (data: Record<string, unknown>) => {
                   :server-errors="serverErrors"
                   @submit="handleSubmit"
                 >
-                  <template #submit-button="{ handleSubmit: submitForm }">
-                    <ui-btn color="primary" @click="submitForm">
+                  <template #submit-button="{ handleSubmit: submitForm, isValid }">
+                    <ui-btn color="primary" :disabled="!isValid" @click="submitForm">
                       カスタム送信
                     </ui-btn>
                   </template>

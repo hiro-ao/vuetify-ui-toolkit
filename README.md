@@ -176,19 +176,21 @@ Eden Treatyは`{ data, error }`を返すため、`error`を`throw`して共通�
 
 ## フォームスキーマ
 
-`UiForm`はsnake_caseのフォーム設定を受け取り、フィールドごとに独立したバリデーションルールへ変換します。`validate_hidden`と`sync_option`は対象フィールド・ルールにのみ適用されます。
+`UiForm`はsnake_caseのフォーム設定を受け取り、フィールドごとに独立したバリデーションルールへ変換します。`validate_hidden`には、メッセージを非表示にするルール名を配列で指定します。`sync_option`は対象フィールド・ルールにのみ適用されます。
 
-送信ボタンだけを変更する場合は、`submit-button`名前付きスロットを使います。フィールドは既定のまま表示され、スロット内のボタンから`handleSubmit`を呼ぶと通常どおり`submit`イベントが発火します。スロットを指定しない場合は既定の「送信する」ボタンが表示されます。
+送信ボタンだけを変更する場合は、`submit-button`名前付きスロットを使います。フィールドは既定のまま表示され、スロットには送信処理の`handleSubmit`とフォームの`isValid`が渡されます。`isValid`を使って、バリデーションエラーがある間ボタンを無効化できます。スロット内のボタンから`handleSubmit`を呼ぶと通常どおり`submit`イベントが発火し、スロットを指定しない場合は既定の「送信する」ボタンが表示されます。
 
 ```vue
 <UiForm :schema="schema" @submit="handleSubmit">
-  <template #submit-button="{ handleSubmit: submitForm }">
-    <UiBtn color="primary" @click="submitForm">
+  <template #submit-button="{ handleSubmit: submitForm, isValid }">
+    <UiBtn color="primary" :disabled="!isValid" @click="submitForm">
       登録する
     </UiBtn>
   </template>
 </UiForm>
 ```
+
+`UiForm`は`validate-on="lazy"`のため、全フィールドのバリデーション状態が確定して有効になるまでは`isValid`がfalseです。そのため上記の例では、未入力・未検証の間もボタンが無効になります。
 
 ```ts
 const schema = {
@@ -219,10 +221,7 @@ const schema = {
         debounce_ms: 500,
       },
     },
-    validate_hidden: {
-      'max:255': true,
-      available: true,
-    },
+    validate_hidden: ['max:255', 'available'],
   },
 };
 ```
