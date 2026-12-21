@@ -6,6 +6,38 @@ export interface ApiFormRequestOptions {
 
 export type ApiFormErrors = Record<string, string | string[]>;
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isApiFormErrors = (value: unknown): value is ApiFormErrors =>
+  isRecord(value) &&
+  Object.keys(value).length > 0 &&
+  Object.values(value).every(
+    (messages) =>
+      typeof messages === 'string' ||
+      (Array.isArray(messages) &&
+        messages.every((message) => typeof message === 'string')),
+  );
+
+const getDefaultValidationErrors = (
+  error: unknown,
+): ApiFormErrors | undefined => {
+  if (!isRecord(error)) return undefined;
+
+  const body =
+    isRecord(error.response) && 'data' in error.response
+      ? error.response.data
+      : 'value' in error
+        ? error.value
+        : error;
+
+  if (!isRecord(body) || !isApiFormErrors(body.errors)) {
+    return undefined;
+  }
+
+  return body.errors;
+};
+
 export interface ApiFormOptions<TData, TResponse> {
   request: (
     data: TData,
@@ -34,7 +66,9 @@ export const useApiForm = <TData, TResponse>(
 
       return { success: true, response };
     } catch (error) {
-      const errors = options.getValidationErrors?.(error);
+      const errors = options.getValidationErrors
+        ? options.getValidationErrors(error)
+        : getDefaultValidationErrors(error);
       if (!errors) throw error;
 
       if (validateField) {

@@ -281,8 +281,11 @@ const handleSubmit = (data: Record<string, unknown>) => {
                 <code>{{ JSON.stringify(composableResult) }}</code>
               </div>
               <pre class="code-sample"><code>useApiForm({
-  request: (data, options) =&gt; api.users.post(data),
-  getValidationErrors: toFieldErrors,
+  request: async (data) =&gt; {
+    const { data: response, error } = await api.users.post(data)
+    if (error) throw error
+    return response
+  },
 })</code></pre>
             </v-card>
           </v-window-item>
