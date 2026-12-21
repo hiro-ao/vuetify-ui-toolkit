@@ -146,40 +146,49 @@ import { UiBtn, UiTabs, useValidation } from '@hiro-ao/vuetify-ui-toolkit';
 
 ## APIフォーム送信
 
-`useApiForm`は通信ライブラリーに依存しません。`request`に送信処理を渡し、バックエンド固有のバリデーションエラーは`getValidationErrors`でフィールド名からエラー文字列への形式に変換します。Laravel Precognitionを使う場合は`validateField`を送信処理に反映します。Elysia Edenなどでは不要なら無視できます。Edenの`{ data, error }`形式は`request`内で`error`をthrowすることで共通処理に渡せます。
+`useApiForm`は通信ライブラリーに依存しません。`request`に送信処理を渡してください。標準では、`error.response.data.errors`、Eden Treatyの`error.value.errors`、またはエラー本体の`errors`をフィールドエラーとして読み取ります。いずれも`Record<string, string | string[]>`形式が必要です。Laravel Precognitionを使う場合は`validateField`を送信処理に反映します。
 
 ```ts
-const form = useApiForm({
-  request: async (data, { validateField } = {}) => {
-    const response = await client('/users', {
-      method: 'POST',
-      body: data,
-      headers: validateField
-        ? {
-            Precognition: 'true',
-            'X-Inertia-Precognition-Validate-Only': validateField,
-          }
-        : undefined,
-    });
+const { serverErrors, handleSubmit } = useApiForm({
+  request: async (data) => {
+    const { data: response, error } = await treaty.users.post(data);
+    if (error) throw error;
     return response;
   },
-  getValidationErrors: (error) => {
-    // バックエンドのエラーを Record<string, string | string[]> に変換
-    return extractFieldErrors(error);
-  },
-  onSuccess: (response) => {
-    // 成功時の処理
+  onSuccess: () => {
+    navigateTo('/dashboard');
   },
 });
 ```
 
-Sanctumではクライアントのthrow形式を使い、Edenでは戻り値の`error`をthrowするようにします。`getValidationErrors`はそれぞれのAPIが返す422エラーを`ApiFormErrors`形式に変換する関数です。
+Eden Treatyは`{ data, error }`を返すため、`error`を`throw`して共通のエラー処理に渡します。Elysiaの422レスポンスが`{ message, errors }`で、`errors`のキーがフォームのフィールド名と一致していれば、`getValidationErrors`を指定しなくても各フィールドにエラーが設定されます。フォームには`serverErrors`を渡してください。
 
-`request`が失敗し、`getValidationErrors`が`undefined`を返すエラーは`handleSubmit`から呼び出し元へ伝播します。
+```vue
+<UiForm
+  :server-errors="serverErrors"
+  @submit="handleSubmit"
+/>
+```
+
+標準の形式と異なるレスポンスを使う場合のみ、`getValidationErrors`で`ApiFormErrors`形式に変換してください。
+
+標準の形式として認識されないエラーは`handleSubmit`から呼び出し元へ伝播します。
 
 ## フォームスキーマ
 
 `UiForm`はsnake_caseのフォーム設定を受け取り、フィールドごとに独立したバリデーションルールへ変換します。`validate_hidden`と`sync_option`は対象フィールド・ルールにのみ適用されます。
+
+送信ボタンだけを変更する場合は、`submit-button`名前付きスロットを使います。フィールドは既定のまま表示され、スロット内のボタンから`handleSubmit`を呼ぶと通常どおり`submit`イベントが発火します。スロットを指定しない場合は既定の「送信する」ボタンが表示されます。
+
+```vue
+<UiForm :schema="schema" @submit="handleSubmit">
+  <template #submit-button="{ handleSubmit: submitForm }">
+    <UiBtn color="primary" @click="submitForm">
+      登録する
+    </UiBtn>
+  </template>
+</UiForm>
+```
 
 ```ts
 const schema = {

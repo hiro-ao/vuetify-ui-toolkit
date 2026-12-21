@@ -158,12 +158,18 @@ const getUiFormFieldBindProps = (key: string, field: FormFieldConfig) => {
           </slot>
         </template>
 
-        <UiBtn
-          color="accept"
-          @click="handleSubmit"
+        <slot
+          name="submit-button"
+          :handle-submit="handleSubmit"
+          :is-valid="isValid"
         >
-          送信する
-        </UiBtn>
+          <UiBtn
+            color="accept"
+            @click="handleSubmit"
+          >
+            送信する
+          </UiBtn>
+        </slot>
       </div>
     </slot>
   </v-form>

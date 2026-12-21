@@ -27,6 +27,40 @@ const loadingColorSamples = [
 const sleep = (ms: number) =>
   new Promise((resolve) => window.setTimeout(resolve, ms));
 
+type MockEdenResult =
+  | { data: Record<string, unknown>; error: null }
+  | {
+      data: null;
+      error: {
+        value: {
+          message: string;
+          errors: Record<string, string[]>;
+        };
+      };
+    };
+
+const mockEdenRegister = async (
+  data: Record<string, unknown>,
+): Promise<MockEdenResult> => {
+  await sleep(900);
+
+  if (data.email === 'taken@example.com') {
+    return {
+      data: null,
+      error: {
+        value: {
+          message: '入力内容を確認してください',
+          errors: {
+            email: ['このメールアドレスは既に登録されています'],
+          },
+        },
+      },
+    };
+  }
+
+  return { data, error: null };
+};
+
 const schema = computed<Record<string, FormFieldSchema>>(() => ({
   name: {
     label: 'お名前',
@@ -102,10 +136,11 @@ const {
   isSubmitting,
   serverErrors,
 } = useApiForm({
-  request: async (data: Record<string, unknown>) =>
-    new Promise<Record<string, unknown>>((resolve) => {
-      window.setTimeout(() => resolve(data), 1800);
-    }),
+  request: async (data: Record<string, unknown>) => {
+    const result = await mockEdenRegister(data);
+    if (result.error) throw result.error;
+    return result.data;
+  },
   onSuccess: (response) => {
     composableResult.value = response;
   },
@@ -225,7 +260,13 @@ const handleSubmit = (data: Record<string, unknown>) => {
                   :schema="schema"
                   :server-errors="serverErrors"
                   @submit="handleSubmit"
-                />
+                >
+                  <template #submit-button="{ handleSubmit: submitForm }">
+                    <ui-btn color="primary" @click="submitForm">
+                      カスタム送信
+                    </ui-btn>
+                  </template>
+                </ui-form>
                 <div v-if="submittedData" class="form-result">
                   <span class="state-indicator" />
                   送信イベントを受け取りました
@@ -254,7 +295,7 @@ const handleSubmit = (data: Record<string, unknown>) => {
                 <span class="card-index">01</span>
               </div>
               <p class="card-description">
-                SanctumやElysia Edenなどのリクエスト関数を渡して利用できます。
+                Eden形式の422エラーをgetValidationErrorsなしでフィールド表示します。
               </p>
               <div class="composable-state">
                 <div class="state-item">
@@ -271,10 +312,17 @@ const handleSubmit = (data: Record<string, unknown>) => {
               <ui-btn
                 color="accept"
                 :loading="isSubmitting"
-                @click="submitApiForm({ source: 'playground' })"
+                @click="submitApiForm({ email: 'taken@example.com' })"
               >
-                {{ isSubmitting ? '送信中...' : '送信を試す' }}
+                {{ isSubmitting ? '送信中...' : 'Edenの422エラーを試す' }}
               </ui-btn>
+              <div v-if="Object.keys(serverErrors).length" class="form-result">
+                <span class="state-indicator" />
+                <div v-for="(messages, field) in serverErrors" :key="field">
+                  <strong>{{ field }}</strong>:
+                  {{ Array.isArray(messages) ? messages.join(', ') : messages }}
+                </div>
+              </div>
               <div v-if="composableResult" class="form-result">
                 <span class="state-indicator" />
                 送信完了
@@ -282,7 +330,7 @@ const handleSubmit = (data: Record<string, unknown>) => {
               </div>
               <pre class="code-sample"><code>useApiForm({
   request: async (data) =&gt; {
-    const { data: response, error } = await api.users.post(data)
+    const { data: response, error } = await treaty.users.post(data)
     if (error) throw error
     return response
   },
