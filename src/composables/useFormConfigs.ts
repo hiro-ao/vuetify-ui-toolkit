@@ -28,6 +28,7 @@ export type FormFieldConfig = {
   autoComplete?: string;
   helperMessage?: string;
   defaultValue?: FormValue;
+  trim?: boolean;
   example?: string;
   rules?: ValidationRules;
   items?: unknown[];
@@ -254,6 +255,7 @@ export const useFormConfigs = (formSchema: FormSchema) => {
       autoComplete: field.autocomplete ?? field.autoComplete,
       helperMessage: field.helper_message ?? field.helperMessage,
       defaultValue: field.default_value ?? field.defaultValue,
+      trim: field.trim ?? true,
       items: field.items,
       syncOption: validationPart.syncOption,
       isPrecognition: field.isPrecognition,

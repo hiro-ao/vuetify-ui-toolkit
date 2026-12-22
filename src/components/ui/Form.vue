@@ -116,7 +116,10 @@ const getUiFormFieldBindProps = (key: string, field: FormFieldConfig) => {
     name: key,
     modelValue: formData.value[key],
     'onUpdate:modelValue': (value: FormValue) => {
-      formData.value[key] = value;
+      formData.value[key] =
+        field.trim && typeof value === 'string'
+          ? value.trim()
+          : value;
       handleFieldInput(key);
     },
     label: field.label,

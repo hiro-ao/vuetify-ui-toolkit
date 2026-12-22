@@ -228,6 +228,20 @@ const schema = {
 
 使用できる組み込みルールは`required`、`string`、`min:n`、`max:n`、`size:n`、`email`、`postcode`、`digits:n`、`numeric`、`same:field`です。独自ルールは`validate`配列内に名前と関数のオブジェクトで指定できます。
 
+文字列フィールドは既定で前後の空白を削除します。`v-model.trim`と同様に、入力値の更新時に空白が除去されます。空白を保持する場合はフィールド設定で`trim: false`を指定します。
+
+```ts
+const schema = {
+  name: {
+    label: '名前',
+    type: 'text',
+    default_value: '',
+    trim: true,
+    validate: ['required'],
+  },
+};
+```
+
 ## 公開API
 
 - コンポーネント: `UiBtn`、`UiTabs`、`UiForm`、`UiFormField`、`UiFormValidationMessages`、`UiFormPasswordField`、`UiFormPostcodeField`
