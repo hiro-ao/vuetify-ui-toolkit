@@ -131,7 +131,8 @@ export function useValidation(
 
     for (const [key, rule] of Object.entries(currentRules)) {
       const isPristine =
-        (isEmpty.value && validates.value[key] === undefined) ||
+        (isEmpty.value &&
+          (validates.value[key] === undefined || validates.value[key] === true)) ||
         (!rule.isPrecognition && rule.isAsync && validates.value[key] === undefined);
       const isValid = validates.value[key] ?? true;
       let isChecking = checking.value[key] ?? false;
