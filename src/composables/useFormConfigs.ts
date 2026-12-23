@@ -156,6 +156,7 @@ const createRuleSchema = (config: Record<string, ValidationPart>) => {
           rules[rule] = {
             validate: () => true,
             message,
+            hidden: validateHidden?.includes(rule) ?? false,
             trigger: option.trigger ?? 'blur',
             debounceMs,
             isAsync: true,
