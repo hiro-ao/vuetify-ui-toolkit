@@ -42,6 +42,7 @@ export const VuetifyUiToolkit = {
 
 export { useApiForm } from './composables/useApiForm';
 export type {
+  ApiFormEndpointOptions,
   ApiFormErrors,
   ApiFormOptions,
   ApiFormRequestOptions,

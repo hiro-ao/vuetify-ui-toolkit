@@ -146,31 +146,43 @@ import { UiBtn, UiTabs, useValidation } from '@hiro-ao/vuetify-ui-toolkit';
 
 ## APIフォーム送信
 
-`useApiForm`は通信ライブラリーに依存しません。`request`に送信処理を渡してください。標準では、`error.response.data.errors`、Eden Treatyの`error.value.errors`、またはエラー本体の`errors`をフィールドエラーとして読み取ります。いずれも`Record<string, string | string[]>`形式が必要です。Laravel Precognitionを使う場合は`validateField`を送信処理に反映します。
+`useApiForm`は通信ライブラリーに依存しません。Eden Treatyのエンドポイント関数を`request`に直接渡せます。フォーム値はそのままエンドポイントへ送るため、フィールド名をAPIのリクエストボディに合わせ、値の検証はサーバー側で行ってください。戻り値の`{ data, error }`は自動で処理され、成功時は`data`が`onSuccess`へ渡されます。Precognition時は同じエンドポイントを呼び出し、`fetch.headers`に`Precognition`と`Precognition-Validate-Only`を追加します。
 
 ```ts
-const { serverErrors, handleSubmit } = useApiForm({
-  request: async (data) => {
-    const { data: response, error } = await treaty.users.post(data);
-    if (error) throw error;
-    return response;
-  },
+const { serverErrors, handleSubmit, handlePrecognition } = useApiForm({
+  request: $api.shops.post,
   onSuccess: () => {
     navigateTo('/dashboard');
   },
 });
 ```
 
-Eden Treatyは`{ data, error }`を返すため、`error`を`throw`して共通のエラー処理に渡します。Elysiaの422レスポンスが`{ message, errors }`で、`errors`のキーがフォームのフィールド名と一致していれば、`getValidationErrors`を指定しなくても各フィールドにエラーが設定されます。フォームには`serverErrors`を渡してください。
+Precognition対象のフィールドには`validate: ['precognition']`を指定します。既定ではフィールドからフォーカスが外れたときにリクエストし、`sync_option`で入力後のdebounceにも変更できます。フォームには`handlePrecognition`と`serverErrors`を渡してください。
+
+```ts
+const schema = {
+  subdomain: {
+    validate: ['required', 'precognition'],
+    sync_option: {
+      precognition: {
+        trigger: 'debounce',
+        debounce_ms: 500,
+      },
+    },
+  },
+};
+```
 
 ```vue
 <UiForm
+  :schema="schema"
   :server-errors="serverErrors"
+  :on-precognition="handlePrecognition"
   @submit="handleSubmit"
 />
 ```
 
-標準の形式と異なるレスポンスを使う場合のみ、`getValidationErrors`で`ApiFormErrors`形式に変換してください。
+Eden Treaty以外のクライアントでは、従来どおり`request(data, options)`で送信処理を渡せます。Precognition時の`options`には`validateField`と、上記のヘッダーを含む`fetch`が渡されます。バリデーションエラーは`error.response.data.errors`、Eden Treatyの`error.value.errors`、またはエラー本体の`errors`から読み取ります。いずれも`Record<string, string | string[]>`形式が必要です。異なる形式の場合は`getValidationErrors`で変換してください。
 
 標準の形式として認識されないエラーは`handleSubmit`から呼び出し元へ伝播します。
 
